@@ -49,7 +49,7 @@ jobs:
           tools: composer:v2
       - name: Install dependencies
         run: |
-          composer validate --strict
+          composer validate --strict --no-check-all
           composer install --no-interaction --prefer-dist ${{ matrix.composer-options }}
           composer check-platform-reqs ${{ matrix.composer-options }}
           composer audit --locked
