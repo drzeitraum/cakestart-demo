@@ -71,8 +71,8 @@ $check($sections, $section, RulesChecker::UPDATE, 'Section cannot parent itself'
 $check($cells, $new($cells, ['section_id' => $rootSection->id]), RulesChecker::CREATE, 'Cell with existing section', true);
 $check($cells, $new($cells, ['section_id' => $missingSection]), RulesChecker::CREATE, 'Cell with missing section', false, 'section_id');
 
-$check($layouts, $new($layouts, ['parent_id' => null]), RulesChecker::CREATE, 'Root layout', true);
-$check($layouts, $new($layouts, ['parent_id' => $missingLayout]), RulesChecker::CREATE, 'Missing parent layout', false, 'parent_id');
+$check($layouts, $new($layouts, ['parent_id' => null, 'template' => 'default']), RulesChecker::CREATE, 'Root layout', true);
+$check($layouts, $new($layouts, ['parent_id' => $missingLayout, 'template' => 'default']), RulesChecker::CREATE, 'Missing parent layout', false, 'parent_id');
 $check($layouts, clone $assignedLayout, RulesChecker::DELETE, 'Cannot delete assigned layout', false, 'id', 'noAssignedSections');
 $check($layouts, clone $parentLayout, RulesChecker::DELETE, 'Cannot delete layout with children', false, 'id', 'noChildLayouts');
 
