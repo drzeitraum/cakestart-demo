@@ -6,11 +6,13 @@ A reference application for [CakeStart CMS](https://github.com/drzeitraum/cakest
 
 Requires PHP 8.2+ with `intl`, `mbstring` and `pdo_mysql`, Composer, an empty dedicated MySQL database and a web server pointing to the application's `webroot/`.
 
-After the packages are published, run:
+The current public release is `1.0.0-RC1` (pre-release). Run:
 
 ```sh
-composer create-project drzeitraum/cakestart-demo my-demo
+composer create-project drzeitraum/cakestart-demo my-demo 1.0.0-RC1 --no-dev
 ```
+
+Omit `--no-dev` if you need development tools. Use `.` instead of `my-demo` to install into the current empty directory.
 
 Follow the interactive setup to configure the database and website URL. Save the administrator password and personal login URL printed by the installer. Sign in and change the password under **Users → your account → Edit**.
 
