@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.2'
+            composer-options: '--no-dev'
+          - php: '8.5'
+            composer-options: ''
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          MYSQL_DATABASE: cakestart_ci
+          MYSQL_USER: cakestart
+          MYSQL_PASSWORD: ci-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      DATABASE_URL: mysql://cakestart:ci-password@127.0.0.1:3306/cakestart_ci
+      APP_FULL_BASE_URL: http://localhost
+      DEBUG: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, intl, pdo_mysql
+          coverage: none
+          tools: composer:v2
+      - name: Install dependencies
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist ${{ matrix.composer-options }}
+          composer check-platform-reqs ${{ matrix.composer-options }}
+          composer audit --locked
+          test -x bin/cake
+      - name: Install demo on fresh database
+        run: printf 'admin\n' | bin/cake demo install
+      - name: Run application smoke tests
+        run: composer test
+      - name: Check repeat-install protection
+        run: |
+          if bin/cake demo install > repeat-install.log 2>&1; then
+            echo 'Unexpected success on populated database'
+            exit 1
+          fi
+          grep -F "The database is not empty." repeat-install.log
+          bin/cake demo install --resume
