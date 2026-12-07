@@ -24,6 +24,16 @@ composer demo-install
 
 Use a separate empty database. See [Installation](https://github.com/drzeitraum/cakestart/blob/main/docs/installation.md) for all installation options and recovery instructions.
 
+## Template examples (RC3 development build)
+
+- `templates/element/layouts/default.php`: the Developer API for navigation, breadcrumbs, current Section, locale and SEO metadata.
+- `templates/News/index.php` and `templates/Products/index.php`: collection item URLs via `$this->CakeStart->itemUrl($item)`.
+- `templates/cell/` and `src/View/Cell/`: ordinary CakePHP Cells.
+
+CakeStart loads the helper automatically in Section layouts and Section-dispatched templates. URLs returned by the Developer API already include the application base path; output them with `h()` rather than routing them again. Controllers still supply their own content and metadata. Admin templates retain the existing Collection helper; Cells use normal CakePHP APIs. See the [Developer API](https://cakestart.dev/docs/api/) for details. These examples apply to the development build, not the public RC1 package.
+
+Run `php tests/smoke/developer_api_templates.php` to check the template link and metadata contract without a database.
+
 ## Links
 
 - [Live demo](https://demo.cakestart.dev/)

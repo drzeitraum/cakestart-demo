@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8b5b9956ebceffd6348ef30365f75b72",
+    "content-hash": "bdbe4366eb269dd1b09b9afbd077c4f2",
     "packages": [
         {
             "name": "cakephp/authentication",
@@ -447,16 +447,16 @@
         },
         {
             "name": "drzeitraum/cakestart",
-            "version": "v1.0.0-RC1",
+            "version": "v1.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/drzeitraum/cakestart.git",
-                "reference": "129e473ff52e917477ec1cfb8f5a99f2446dfa7b"
+                "reference": "5699f53ce05713f355b105a662afa312844c53b2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/drzeitraum/cakestart/zipball/129e473ff52e917477ec1cfb8f5a99f2446dfa7b",
-                "reference": "129e473ff52e917477ec1cfb8f5a99f2446dfa7b",
+                "url": "https://api.github.com/repos/drzeitraum/cakestart/zipball/5699f53ce05713f355b105a662afa312844c53b2",
+                "reference": "5699f53ce05713f355b105a662afa312844c53b2",
                 "shasum": ""
             },
             "require": {
@@ -491,7 +491,7 @@
                 "issues": "https://github.com/drzeitraum/cakestart/issues",
                 "source": "https://github.com/drzeitraum/cakestart"
             },
-            "time": "2026-12-05T11:20:57+00:00"
+            "time": "2026-12-07T19:16:29+00:00"
         },
         {
             "name": "josegonzalez/dotenv",
@@ -6519,9 +6519,7 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "drzeitraum/cakestart": 5
-    },
+    "stability-flags": {},
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {

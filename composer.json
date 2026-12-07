@@ -11,7 +11,7 @@
         "cakephp/cakephp": "~5.4.5",
         "cakephp/migrations": "^5.2",
         "cakephp/plugin-installer": "^2.0",
-        "drzeitraum/cakestart": "1.0.0-RC1",
+        "drzeitraum/cakestart": "^1.0",
         "josegonzalez/dotenv": "^4.0",
         "mobiledetect/mobiledetectlib": "^4.8.03"
     },
@@ -72,7 +72,7 @@
     },
     "authors": [
         {
-            "name": "Vyacheslav Kotlyarov",
+            "name": "drzeitraum",
             "homepage": "https://github.com/drzeitraum",
             "role": "Developer and Maintainer"
         }

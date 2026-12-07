@@ -20,6 +20,8 @@ use Cake\View\View;
 /**
  * Application View
  *
+ * @property \CakeStart\View\Helper\CakeStartHelper $CakeStart
+ *
  * Your application's default view class
  *
  * @link https://book.cakephp.org/5/en/views.html#the-app-view

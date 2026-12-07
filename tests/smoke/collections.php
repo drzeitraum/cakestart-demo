@@ -30,6 +30,8 @@ Configure::write('App.namespace', 'App');
 class CollectionSmokeQuery extends SelectQuery
 {
     private bool $aggregate = false;
+    private bool $hydrated = true;
+    private bool $distinctParents = false;
 
     public function __construct(private array $rows) {}
 
@@ -44,18 +46,67 @@ class CollectionSmokeQuery extends SelectQuery
         return $this;
     }
 
-    public function disableHydration() { return $this; }
+    public function disableHydration()
+    {
+        $this->hydrated = false;
+        return $this;
+    }
+
+    public function orderBy(ExpressionInterface|Closure|array|string $fields, bool $overwrite = false)
+    {
+        // Section fixtures are already in priority/id order.
+        return $this;
+    }
+
+    public function distinct(ExpressionInterface|array|string|bool $on = [], bool $overwrite = false)
+    {
+        if ($on !== ['parent_id']) {
+            throw new RuntimeException('Unexpected distinct fields.');
+        }
+        $this->distinctParents = true;
+        return $this;
+    }
+
+    public function first(): mixed
+    {
+        return $this->all()->first();
+    }
+
+    private static function matches(object $row, array $conditions, bool $any = false): bool
+    {
+        foreach ($conditions as $field => $value) {
+            $match = match ($field) {
+                'id', 'section_id', 'parent_id' => $row->{$field} === $value,
+                'parent_id IS' => $value === null && $row->parent_id === null,
+                'parent_id IN' => in_array($row->parent_id, $value, true),
+                'section_id IN' => in_array($row->section_id, $value, true),
+                'OR' => self::matches($row, $value, true),
+                default => throw new RuntimeException('Unexpected query condition: ' . $field),
+            };
+            if ($match === $any) {
+                return $any;
+            }
+        }
+        return !$any;
+    }
 
     public function where(ExpressionInterface|Closure|array|string|null $conditions = null, array $types = [], bool $overwrite = false)
     {
-        $this->rows = array_filter($this->rows, static fn($row) => $row->section_id === $conditions['section_id']);
+        $this->rows = array_filter($this->rows, static fn($row) => self::matches($row, $conditions));
         return $this;
     }
 
     public function all(): ResultSetInterface
     {
         if (!$this->aggregate) {
-            return new ResultSet($this->rows);
+            if ($this->distinctParents) {
+                $parents = [];
+                foreach ($this->rows as $row) {
+                    $parents[$row->parent_id] = ['parent_id' => $row->parent_id];
+                }
+                return new ResultSet(array_values($parents));
+            }
+            return new ResultSet($this->hydrated ? $this->rows : array_map(static fn($row) => $row->toArray(), $this->rows));
         }
         $counts = [];
         foreach ($this->rows as $row) {
@@ -89,6 +140,16 @@ class CollectionSmokeTable extends Table
     }
 }
 
+class CollectionSmokeSections extends SectionsTable
+{
+    public array $records = [];
+
+    public function find(string $type = 'all', mixed ...$args): SelectQuery
+    {
+        return new CollectionSmokeQuery($this->records);
+    }
+}
+
 class CollectionSmokeWorkspace extends SectionWorkspaceComponent
 {
     public array $sections = [];
@@ -108,7 +169,7 @@ function check(bool $condition, string $message): void
 }
 
 $connection = (new ReflectionClass(Connection::class))->newInstanceWithoutConstructor();
-$sections = (new ReflectionClass(SectionsTable::class))->newInstanceWithoutConstructor();
+$sections = (new ReflectionClass(CollectionSmokeSections::class))->newInstanceWithoutConstructor();
 $sections->setConnection($connection);
 $classes = $sections->collectionClasses();
 check(($classes['Products'] ?? null) === ProductsController::class, 'Products discovery failed.');
@@ -125,7 +186,8 @@ $locator->set('News', $news);
 TableRegistry::setTableLocator($locator);
 
 $makeSection = static fn(int $id, string $name, ?string $controller) => new Section([
-    'id' => $id, 'name' => $name, 'slug' => strtolower($name), 'parent_id' => null, 'controller' => $controller,
+    'id' => $id, 'name' => $name, 'slug' => strtolower($name), 'parent_id' => null, 'controller' => $controller, 'prefix' => null,
+    'priority' => 0, 'is_enabled' => true, 'locale' => null, 'page_type' => 'regular', 'translation_parent_id' => null,
 ], ['markNew' => false, 'markClean' => true]);
 $source = $makeSection(5, 'Computers', 'News');
 $destination = $makeSection(6, 'Accessories', 'Products');
@@ -134,25 +196,42 @@ $host->setTableLocator($locator);
 $workspace = (new ReflectionClass(CollectionSmokeWorkspace::class))->newInstanceWithoutConstructor();
 $workspace->host = $host;
 $workspace->sections = [5 => $source, 6 => $destination];
+$sections->records = $workspace->sections;
 $host->components()->set('SectionWorkspace', $workspace);
 
-$data = $workspace->data($workspace->sections, $source, 'collection:Products');
+$data = $workspace->treeData($source, 'collection:Products');
+check($data['selectedId'] === 5 && $data['expandedIds'] === [5 => true], 'Selected section state incorrect.');
+check($source->public_url === '/computers/', 'Selected section URL incorrect.');
 check(array_keys($data['collectionTabs']) === ['News', 'Products'], 'Active tab must come first.');
 check($data['collectionTabs']['News']['active'] && !$data['collectionTabs']['Products']['active'], 'Active state incorrect.');
 check($data['collectionCounts'][5] === 2 && isset($data['inactiveCollections'][5]), 'Combined count incorrect.');
 check($data['collectionTabs']['Products']['count'] === 1, 'Inactive count incorrect.');
 $newsRows = $news->records;
 $news->records = [];
-$data = $workspace->data($workspace->sections, $source, 'settings');
+$data = $workspace->treeData($source, 'settings');
 check($data['collectionTabs']['News']['count'] === 0 && $data['collectionTabs']['News']['active'], 'Empty active collection disappeared.');
 $news->records = $newsRows;
 $plainSection = $makeSection(5, 'Computers', null);
-$data = $workspace->data([5 => $plainSection, 6 => $destination], $plainSection, 'settings');
+$sections->records[5] = $plainSection;
+$data = $workspace->treeData($plainSection, 'settings');
+$sections->records[5] = $source;
 check(count($data['collectionTabs']) === 2 && !$data['collectionTabs']['News']['active'] && !$data['collectionTabs']['Products']['active'], 'Collections lost when the controller is removed.');
 $workspace->allowed = ['News'];
-$data = $workspace->data($workspace->sections, $source, 'settings');
+$data = $workspace->treeData($source, 'settings');
 check(!isset($data['collectionTabs']['Products']) && $data['collectionCounts'][5] === 1, 'Restricted collection disclosed.');
 $workspace->allowed = ['News', 'Products'];
+
+// A collapsed branch must not contribute collection counts until it is loaded.
+$child = $makeSection(7, 'Laptops', 'Products');
+$child->parent_id = 6;
+$sections->records[7] = $child;
+$products->records[] = new Entity(['id' => 4, 'section_id' => 7]);
+$data = $workspace->treeData($source, 'settings');
+check(isset($data['hasChildren'][6]) && !isset($data['collectionCounts'][7]), 'Collapsed branch was loaded eagerly.');
+$data = $workspace->treeData($destination, 'settings', 6);
+check($data['collectionCounts'][7] === 1 && $data['treeChildren'][6][0]->id === 7, 'Branch collection count incorrect.');
+unset($sections->records[7]);
+array_pop($products->records);
 
 (new ReflectionProperty(AppController::class, 'section'))->setValue($host, $source);
 $options = new ReflectionMethod(AppController::class, 'collectionSectionOptions');
@@ -164,7 +243,7 @@ check($move->invoke($host, $item) && $item->section_id === 6, 'Valid move failed
 
 $productRows = $products->records;
 $products->records = [$productRows[1]];
-$data = $workspace->data($workspace->sections, $source, 'settings');
+$data = $workspace->treeData($source, 'settings');
 check(!isset($data['collectionTabs']['Products']), 'Empty inactive collection still visible.');
 $products->records = $productRows;
 
