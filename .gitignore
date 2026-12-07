@@ -66,3 +66,4 @@ auth.json
 *.zip
 *.log
 *.sql
+/composer.lock
